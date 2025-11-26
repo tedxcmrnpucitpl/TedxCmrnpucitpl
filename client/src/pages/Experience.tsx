@@ -1,8 +1,13 @@
 import { useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import type { Experience as ExperienceType } from "@shared/schema";
 
 export default function Experience() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { data: experiences } = useQuery<ExperienceType[]>({
+    queryKey: ["/api/experiences"],
+  });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -173,6 +178,42 @@ export default function Experience() {
             </a>
           </div>
         </section>
+
+        {experiences && experiences.length > 0 && (
+          <section className="min-h-screen flex items-center justify-center py-20">
+            <div className="max-w-6xl mx-auto w-full px-6">
+              <h2 className="text-5xl md:text-7xl font-black mb-16 text-center text-primary">
+                Event Schedule
+              </h2>
+              <div className="space-y-8">
+                {experiences.map((exp, idx) => (
+                  <div
+                    key={exp.id}
+                    className="flex gap-6 md:gap-8 items-start animate-in fade-in duration-1000"
+                    style={{ animationDelay: `${idx * 200}ms` }}
+                    data-testid={`experience-item-${exp.id}`}
+                  >
+                    <div className="flex-shrink-0">
+                      <img
+                        src={exp.speakerImage}
+                        alt={exp.speakerName}
+                        className="w-24 h-24 md:w-32 md:h-32 rounded-lg object-cover ring-2 ring-primary"
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <div className="text-primary font-bold text-lg md:text-2xl mb-2">
+                        {exp.startTime} - {exp.endTime}
+                      </div>
+                      <h3 className="text-2xl md:text-3xl font-black text-white mb-2">{exp.speakerName}</h3>
+                      <p className="text-lg text-primary mb-3">{exp.speakerTitle}</p>
+                      <p className="text-white/80 leading-relaxed">{exp.speakerBio}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

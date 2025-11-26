@@ -4,6 +4,7 @@ import {
   sponsors,
   supportTickets,
   speakers,
+  experiences,
   type User,
   type InsertUser,
   type Registration,
@@ -14,6 +15,8 @@ import {
   type InsertSupportTicket,
   type Speaker,
   type InsertSpeaker,
+  type Experience,
+  type InsertExperience,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
@@ -39,6 +42,11 @@ export interface IStorage {
   deleteSpeaker(id: number): Promise<void>;
 
   updateSponsor(id: number, sponsor: InsertSponsor): Promise<Sponsor>;
+  
+  getAllExperiences(): Promise<Experience[]>;
+  createExperience(experience: InsertExperience): Promise<Experience>;
+  updateExperience(id: number, experience: InsertExperience): Promise<Experience>;
+  deleteExperience(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -118,6 +126,24 @@ export class DatabaseStorage implements IStorage {
   async updateSponsor(id: number, sponsor: InsertSponsor): Promise<Sponsor> {
     const [updated] = await db.update(sponsors).set(sponsor).where(eq(sponsors.id, id)).returning();
     return updated;
+  }
+
+  async getAllExperiences(): Promise<Experience[]> {
+    return await db.select().from(experiences).orderBy(experiences.order);
+  }
+
+  async createExperience(experience: InsertExperience): Promise<Experience> {
+    const [newExperience] = await db.insert(experiences).values(experience).returning();
+    return newExperience;
+  }
+
+  async updateExperience(id: number, experience: InsertExperience): Promise<Experience> {
+    const [updated] = await db.update(experiences).set(experience).where(eq(experiences.id, id)).returning();
+    return updated;
+  }
+
+  async deleteExperience(id: number): Promise<void> {
+    await db.delete(experiences).where(eq(experiences.id, id));
   }
 }
 

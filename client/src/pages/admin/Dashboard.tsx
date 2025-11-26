@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { LogOut, Users, MessageSquare, Mic, Plus, Trash2, Send } from "lucide-react";
-import type { Registration, SupportTicket, Speaker, Sponsor } from "@shared/schema";
+import type { Registration, SupportTicket, Speaker, Sponsor, Experience } from "@shared/schema";
 import { useForm } from "react-hook-form";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -64,6 +64,14 @@ export default function AdminDashboard() {
   const { data: sponsors, isLoading: loadingSponsors } = useQuery<Sponsor[]>({
     queryKey: ["/api/sponsors"],
   });
+
+  const { data: experiences, isLoading: loadingExperiences } = useQuery<Experience[]>({
+    queryKey: ["/api/experiences"],
+  });
+
+  const [isAddExperienceOpen, setIsAddExperienceOpen] = useState(false);
+  const [editingExperienceId, setEditingExperienceId] = useState<number | null>(null);
+  const [experienceImageFile, setExperienceImageFile] = useState<File | null>(null);
 
   const deleteSpeakerMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/speakers/${id}`, {}),
@@ -144,6 +152,60 @@ export default function AdminDashboard() {
     defaultValues: { name: "", description: "", imageUrl: "", order: "0" },
   });
 
+  const experienceForm = useForm({
+    defaultValues: { startTime: "", endTime: "", speakerName: "", speakerTitle: "", speakerBio: "", speakerImage: "", order: "0" },
+  });
+
+  const addExperienceMutation = useMutation({
+    mutationFn: async (formData: any) => {
+      let speakerImage = formData.speakerImage;
+      if (experienceImageFile) {
+        speakerImage = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (e) => resolve(e.target?.result);
+          reader.readAsDataURL(experienceImageFile);
+        });
+      }
+      return apiRequest("POST", "/api/experiences", { ...formData, speakerImage, order: parseInt(formData.order) });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/experiences"] });
+      setIsAddExperienceOpen(false);
+      setExperienceImageFile(null);
+      experienceForm.reset();
+      toast({ title: "Experience added successfully" });
+    },
+  });
+
+  const updateExperienceMutation = useMutation({
+    mutationFn: async (formData: any) => {
+      let speakerImage = formData.speakerImage;
+      if (experienceImageFile) {
+        speakerImage = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (e) => resolve(e.target?.result);
+          reader.readAsDataURL(experienceImageFile);
+        });
+      }
+      return apiRequest("PATCH", `/api/experiences/${editingExperienceId}`, { ...formData, speakerImage, order: parseInt(formData.order) });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/experiences"] });
+      setEditingExperienceId(null);
+      setExperienceImageFile(null);
+      experienceForm.reset();
+      toast({ title: "Experience updated successfully" });
+    },
+  });
+
+  const deleteExperienceMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("DELETE", `/api/experiences/${id}`, {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/experiences"] });
+      toast({ title: "Experience deleted successfully" });
+    },
+  });
+
   const addSponsorMutation = useMutation({
     mutationFn: async (formData: any) => {
       let imageUrl = formData.imageUrl;
@@ -202,7 +264,7 @@ export default function AdminDashboard() {
 
       <div className="container mx-auto px-6 py-8">
         <Tabs defaultValue="registrations" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5 max-w-4xl">
+          <TabsList className="grid w-full grid-cols-6 max-w-full">
             <TabsTrigger value="registrations" data-testid="tab-registrations">
               <Users className="h-4 w-4 mr-2" />
               Registrations
@@ -222,6 +284,10 @@ export default function AdminDashboard() {
             <TabsTrigger value="sponsors" data-testid="tab-sponsors">
               <Mic className="h-4 w-4 mr-2" />
               Sponsors
+            </TabsTrigger>
+            <TabsTrigger value="experience" data-testid="tab-experience">
+              <Mic className="h-4 w-4 mr-2" />
+              Experience
             </TabsTrigger>
           </TabsList>
 
@@ -584,6 +650,158 @@ export default function AdminDashboard() {
                           variant="destructive"
                           onClick={() => deleteSponsorMutation.mutate(sponsor.id)}
                           data-testid={`button-delete-sponsor-${sponsor.id}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="experience">
+            <Card className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-bold">Experience Showcase ({experiences?.length || 0})</h2>
+                <Dialog open={isAddExperienceOpen} onOpenChange={setIsAddExperienceOpen}>
+                  <DialogTrigger asChild>
+                    <Button data-testid="button-add-experience">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Experience
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-h-[90vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>Add Experience Showcase</DialogTitle>
+                    </DialogHeader>
+                    <form onSubmit={experienceForm.handleSubmit((data) => addExperienceMutation.mutate(data))} className="space-y-4">
+                      <div>
+                        <Label htmlFor="startTime">Start Time *</Label>
+                        <Input {...experienceForm.register("startTime")} id="startTime" placeholder="9:00 AM" required data-testid="input-exp-start-time" />
+                      </div>
+                      <div>
+                        <Label htmlFor="endTime">End Time *</Label>
+                        <Input {...experienceForm.register("endTime")} id="endTime" placeholder="9:30 AM" required data-testid="input-exp-end-time" />
+                      </div>
+                      <div>
+                        <Label htmlFor="speakerName">Speaker Name *</Label>
+                        <Input {...experienceForm.register("speakerName")} id="speakerName" required data-testid="input-exp-speaker-name" />
+                      </div>
+                      <div>
+                        <Label htmlFor="speakerTitle">Speaker Title *</Label>
+                        <Input {...experienceForm.register("speakerTitle")} id="speakerTitle" required data-testid="input-exp-speaker-title" />
+                      </div>
+                      <div>
+                        <Label htmlFor="speakerBio">Speaker Bio *</Label>
+                        <Textarea {...experienceForm.register("speakerBio")} id="speakerBio" required data-testid="input-exp-speaker-bio" />
+                      </div>
+                      <div>
+                        <Label htmlFor="speakerImage">Speaker Image URL or Upload</Label>
+                        <Input {...experienceForm.register("speakerImage")} id="speakerImage" placeholder="Image URL" data-testid="input-exp-image-url" />
+                        <p className="text-xs text-muted-foreground mt-1 mb-2">Or upload an image file:</p>
+                        <Input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => {
+                            if (e.target.files?.[0]) setExperienceImageFile(e.target.files[0]);
+                          }}
+                          data-testid="input-exp-image-file"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="order">Display Order</Label>
+                        <Input {...experienceForm.register("order")} id="order" type="number" data-testid="input-exp-order" />
+                      </div>
+                      <DialogFooter>
+                        <Button type="submit" data-testid="button-save-experience">Save Experience</Button>
+                      </DialogFooter>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              {loadingExperiences ? (
+                <div className="space-y-2">
+                  {[1, 2, 3].map((i) => <Skeleton key={i} className="h-24 w-full" />)}
+                </div>
+              ) : !experiences?.length ? (
+                <p className="text-muted-foreground text-center py-8">No experience items added yet</p>
+              ) : (
+                <div className="space-y-4">
+                  {experiences.map((exp) => (
+                    <Card key={exp.id} className="p-4 flex gap-4" data-testid={`card-admin-experience-${exp.id}`}>
+                      <img src={exp.speakerImage} alt={exp.speakerName} className="w-20 h-20 rounded object-cover" />
+                      <div className="flex-1">
+                        <div className="text-sm font-semibold text-primary">{exp.startTime} - {exp.endTime}</div>
+                        <h3 className="font-bold">{exp.speakerName}</h3>
+                        <p className="text-sm text-muted-foreground">{exp.speakerTitle}</p>
+                        <p className="text-sm text-muted-foreground line-clamp-1">{exp.speakerBio}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button size="sm" variant="outline" data-testid={`button-edit-experience-${exp.id}`} onClick={() => {
+                              setEditingExperienceId(exp.id);
+                              experienceForm.reset({ startTime: exp.startTime, endTime: exp.endTime, speakerName: exp.speakerName, speakerTitle: exp.speakerTitle, speakerBio: exp.speakerBio, speakerImage: exp.speakerImage, order: exp.order.toString() });
+                            }}>
+                              Edit
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent className="max-h-[90vh] overflow-y-auto">
+                            <DialogHeader>
+                              <DialogTitle>Edit Experience</DialogTitle>
+                            </DialogHeader>
+                            <form onSubmit={experienceForm.handleSubmit((data) => updateExperienceMutation.mutate(data))} className="space-y-4">
+                              <div>
+                                <Label htmlFor="edit-startTime">Start Time *</Label>
+                                <Input {...experienceForm.register("startTime")} id="edit-startTime" required data-testid="input-edit-exp-start-time" />
+                              </div>
+                              <div>
+                                <Label htmlFor="edit-endTime">End Time *</Label>
+                                <Input {...experienceForm.register("endTime")} id="edit-endTime" required data-testid="input-edit-exp-end-time" />
+                              </div>
+                              <div>
+                                <Label htmlFor="edit-speakerName">Speaker Name *</Label>
+                                <Input {...experienceForm.register("speakerName")} id="edit-speakerName" required data-testid="input-edit-exp-speaker-name" />
+                              </div>
+                              <div>
+                                <Label htmlFor="edit-speakerTitle">Speaker Title *</Label>
+                                <Input {...experienceForm.register("speakerTitle")} id="edit-speakerTitle" required data-testid="input-edit-exp-speaker-title" />
+                              </div>
+                              <div>
+                                <Label htmlFor="edit-speakerBio">Speaker Bio *</Label>
+                                <Textarea {...experienceForm.register("speakerBio")} id="edit-speakerBio" required data-testid="input-edit-exp-speaker-bio" />
+                              </div>
+                              <div>
+                                <Label htmlFor="edit-speakerImage">Speaker Image URL *</Label>
+                                <Input {...experienceForm.register("speakerImage")} id="edit-speakerImage" required data-testid="input-edit-exp-image" />
+                                <p className="text-xs text-muted-foreground mt-1 mb-2">Or upload a new image:</p>
+                                <Input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={(e) => {
+                                    if (e.target.files?.[0]) setExperienceImageFile(e.target.files[0]);
+                                  }}
+                                  data-testid="input-edit-exp-image-file"
+                                />
+                              </div>
+                              <div>
+                                <Label htmlFor="edit-order">Display Order</Label>
+                                <Input {...experienceForm.register("order")} id="edit-order" type="number" data-testid="input-edit-exp-order" />
+                              </div>
+                              <DialogFooter>
+                                <Button type="submit" data-testid="button-save-edit-experience">Save Changes</Button>
+                              </DialogFooter>
+                            </form>
+                          </DialogContent>
+                        </Dialog>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => deleteExperienceMutation.mutate(exp.id)}
+                          data-testid={`button-delete-experience-${exp.id}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>

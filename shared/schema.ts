@@ -52,6 +52,18 @@ export const speakers = pgTable("speakers", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const experiences = pgTable("experiences", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  startTime: text("start_time").notNull(),
+  endTime: text("end_time").notNull(),
+  speakerName: text("speaker_name").notNull(),
+  speakerTitle: text("speaker_title").notNull(),
+  speakerBio: text("speaker_bio").notNull(),
+  speakerImage: text("speaker_image").notNull(),
+  order: integer("order").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
 });
@@ -80,6 +92,11 @@ export const insertSpeakerSchema = createInsertSchema(speakers).omit({
   createdAt: true,
 });
 
+export const insertExperienceSchema = createInsertSchema(experiences).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type Registration = typeof registrations.$inferSelect;
@@ -90,3 +107,5 @@ export type SupportTicket = typeof supportTickets.$inferSelect;
 export type InsertSupportTicket = z.infer<typeof insertSupportTicketSchema>;
 export type Speaker = typeof speakers.$inferSelect;
 export type InsertSpeaker = z.infer<typeof insertSpeakerSchema>;
+export type Experience = typeof experiences.$inferSelect;
+export type InsertExperience = z.infer<typeof insertExperienceSchema>;
