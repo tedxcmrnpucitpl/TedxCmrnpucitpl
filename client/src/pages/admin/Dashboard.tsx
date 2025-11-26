@@ -383,8 +383,17 @@ export default function AdminDashboard() {
                         <Textarea {...speakerForm.register("bio")} id="bio" required data-testid="input-speaker-bio" />
                       </div>
                       <div>
-                        <Label htmlFor="imageUrl">Image URL *</Label>
-                        <Input {...speakerForm.register("imageUrl")} id="imageUrl" required data-testid="input-speaker-image" />
+                        <Label htmlFor="imageUrl">Image URL or Upload</Label>
+                        <Input {...speakerForm.register("imageUrl")} id="imageUrl" placeholder="Image URL" data-testid="input-speaker-image" />
+                        <p className="text-xs text-muted-foreground mt-1 mb-2">Or upload an image file:</p>
+                        <Input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => {
+                            if (e.target.files?.[0]) setSpeakerImageFile(e.target.files[0]);
+                          }}
+                          data-testid="input-speaker-file"
+                        />
                       </div>
                       <div>
                         <Label htmlFor="order">Display Order</Label>
@@ -442,8 +451,17 @@ export default function AdminDashboard() {
                                 <Textarea {...speakerForm.register("bio")} id="edit-bio" required data-testid="input-edit-speaker-bio" />
                               </div>
                               <div>
-                                <Label htmlFor="edit-imageUrl">Image URL *</Label>
-                                <Input {...speakerForm.register("imageUrl")} id="edit-imageUrl" required data-testid="input-edit-speaker-image" />
+                                <Label htmlFor="edit-imageUrl">Image URL or Upload</Label>
+                                <Input {...speakerForm.register("imageUrl")} id="edit-imageUrl" placeholder="Image URL" data-testid="input-edit-speaker-image" />
+                                <p className="text-xs text-muted-foreground mt-1 mb-2">Or upload an image file:</p>
+                                <Input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={(e) => {
+                                    if (e.target.files?.[0]) setSpeakerImageFile(e.target.files[0]);
+                                  }}
+                                  data-testid="input-edit-speaker-file"
+                                />
                               </div>
                               <div>
                                 <Label htmlFor="edit-order">Display Order</Label>
